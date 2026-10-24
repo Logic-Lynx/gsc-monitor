@@ -1,0 +1,27 @@
+@import '../../ui/base.css';
+@import '../../ui/page.css';
+
+.page {
+  max-width: 720px;
+  line-height: 1.6;
+  font-size: var(--fs-l);
+}
+h1 {
+  font-size: var(--fs-xxl);
+}
+h2 {
+  font-size: var(--fs-l);
+  margin-top: var(--space-5);
+  margin-bottom: var(--space-1);
+}
+p,
+ul {
+  margin: var(--space-2) 0;
+}
+code {
+  font-size: 0.9em;
+  background: var(--surface-2);
+  padding: 1px 4px;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}

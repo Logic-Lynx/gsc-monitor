@@ -1,0 +1,53 @@
+.onboarding {
+  max-width: 680px;
+}
+.steps {
+  display: flex;
+  gap: var(--space-4);
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-4);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  font-size: var(--fs-s);
+}
+.step-on {
+  color: var(--accent);
+}
+.step-on .step-num {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.step-done {
+  color: var(--text);
+}
+.facts {
+  margin: var(--space-3) 0 var(--space-4);
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+ul.facts {
+  list-style: none;
+  padding-left: 0;
+}
+.btn-lg {
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  font-size: var(--fs-l);
+}

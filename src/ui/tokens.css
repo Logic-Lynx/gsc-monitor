@@ -1,0 +1,85 @@
+/* Pulsebar design tokens. Every gain/drop also carries ▲/▼ and +/−, never color alone. */
+:root {
+  color-scheme: light dark;
+
+  --accent: oklch(0.48 0.1 200); /* teal */
+  --accent-strong: oklch(0.4 0.09 200);
+  --accent-soft: oklch(0.95 0.025 200);
+  --on-accent: oklch(0.99 0 0);
+  --gain: oklch(0.48 0.13 240); /* blue */
+  --gain-soft: oklch(0.95 0.025 240);
+  --drop: oklch(0.55 0.16 45); /* orange */
+  --drop-text: oklch(0.5 0.15 45);
+  --drop-soft: oklch(0.96 0.03 45);
+  --warn-soft: oklch(0.96 0.04 85);
+  --warn-text: oklch(0.45 0.1 75);
+
+  --bg: oklch(0.99 0.003 200);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.965 0.006 200);
+  --border: oklch(0.89 0.008 200);
+  --text: oklch(0.22 0.015 220);
+  --text-muted: oklch(0.47 0.015 220);
+  --focus: oklch(0.55 0.13 240);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 14px;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-num: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace;
+  --fs-xs: 11px;
+  --fs-s: 12px;
+  --fs-m: 13px;
+  --fs-l: 15px;
+  --fs-xl: 20px;
+  --fs-xxl: 26px;
+
+  --shadow: 0 1px 2px oklch(0 0 0 / 0.06), 0 2px 8px oklch(0 0 0 / 0.05);
+  --dur: 160ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: oklch(0.76 0.1 200);
+    --accent-strong: oklch(0.84 0.09 200);
+    --accent-soft: oklch(0.3 0.04 200);
+    --on-accent: oklch(0.18 0.02 200);
+    --gain: oklch(0.76 0.12 240);
+    --gain-soft: oklch(0.3 0.05 240);
+    --drop: oklch(0.76 0.14 50);
+    --drop-text: oklch(0.78 0.13 50);
+    --drop-soft: oklch(0.3 0.05 45);
+    --warn-soft: oklch(0.32 0.05 85);
+    --warn-text: oklch(0.86 0.1 85);
+
+    --bg: oklch(0.18 0.01 220);
+    --surface: oklch(0.22 0.012 220);
+    --surface-2: oklch(0.26 0.012 220);
+    --border: oklch(0.34 0.012 220);
+    --text: oklch(0.94 0.005 220);
+    --text-muted: oklch(0.74 0.012 220);
+    --focus: oklch(0.78 0.12 240);
+    --shadow: 0 1px 2px oklch(0 0 0 / 0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

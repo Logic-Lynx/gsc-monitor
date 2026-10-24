@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pulsebar privacy policy</title>
+    <link rel="stylesheet" href="./privacy.css" />
+  </head>
+  <body>
+    <main class="page">
+      <h1>Pulsebar privacy policy</h1>
+      <p class="muted">Last updated: October 24, 2026</p>
+
+      <h2>What Pulsebar accesses</h2>
+      <p>
+        Pulsebar uses Chrome's built-in Google sign-in to request one OAuth scope:
+        <code>https://www.googleapis.com/auth/webmasters.readonly</code> (read-only Google Search Console). With it, Pulsebar reads the list
+        of your Search Console properties, their search performance data (clicks, impressions, CTR, position by date and by page), and URL
+        Inspection index status for your top pages. Pulsebar cannot change anything in your Search Console account.
+      </p>
+
+      <h2>Where your data goes</h2>
+      <p>
+        Nowhere except your own browser. Data is requested directly from Google's APIs and stored in <code>chrome.storage.local</code> on
+        your computer. Pulsebar has no server, no database, no analytics and no advertising. Nothing is sold or shared with third parties,
+        and nothing is sent to the developer.
+      </p>
+
+      <h2>What is stored locally</h2>
+      <ul>
+        <li>Your settings (alert threshold, refresh interval, notification choices).</li>
+        <li>The list of properties you chose to track.</li>
+        <li>Up to 35 days of daily totals per property, top pages, index-check results, and your alert history (kept 60 days).</li>
+      </ul>
+      <p>Your Google access token is managed by Chrome itself; Pulsebar does not store it.</p>
+
+      <h2>Removing your data</h2>
+      <p>
+        Choose <strong>Sign out</strong> in Pulsebar's settings to revoke Pulsebar's Google access and delete all cached Search Console data.
+        Uninstalling the extension removes everything it stored. You can also revoke access at
+        <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>.
+      </p>
+
+      <h2>Google API Services User Data Policy</h2>
+      <p>
+        Pulsebar's use of information received from Google APIs adheres to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>,
+        including the Limited Use requirements.
+      </p>
+
+      <h2>Contact</h2>
+      <p>Questions: contact the developer through the support link on the Chrome Web Store listing.</p>
+    </main>
+  </body>
+</html>
