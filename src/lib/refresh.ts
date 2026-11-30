@@ -1,11 +1,13 @@
 import { evaluateDeindex, evaluateDrop, evaluateGain, pruneAlerts, fmtNum, type InspectionResult } from './alerts';
 import { AuthError } from './auth';
 import { byDateRange, fillDays, last28, latestDate, pageWindows, todayPT } from './dates';
-import { GscError, inspectUrl, mergeTopPages, queryByDate, queryByPage } from './gsc';
+import { GscError, inspectUrl, listSitemaps, listSites, mergeTopPages, queryBreakdown, queryByDate, queryByPage } from './gsc';
 import { createLock } from './lock';
 import { notifyAlerts, notifyPlain, updateBadge } from './notify';
 import * as storage from './storage';
 import type { Alert, IndexRun, IndexState, RefreshStatus, Settings, Site, SiteData } from './types';
+
+type RemoteSite = Omit<Site, 'tracked'>;
 
 /** Guards every read-modify-write of the alerts list in the service worker. */
 export const alertsLock = createLock();
@@ -68,12 +70,66 @@ export async function evaluateCached(): Promise<void> {
   await updateBadge();
 }
 
+/**
+ * Merges the account's property list into the stored one: choices the user
+ * made are kept, new properties are tracked when autoTrack is on, and tracked
+ * properties that disappeared stay listed (they will show "Lost access").
+ */
+export function mergeSites(prev: Site[], remote: RemoteSite[], autoTrack: boolean): Site[] {
+  const old = new Map(prev.map((s) => [s.siteUrl, s]));
+  const remoteUrls = new Set(remote.map((r) => r.siteUrl));
+  const merged = remote.map((r) => ({ ...r, tracked: old.get(r.siteUrl)?.tracked ?? autoTrack }));
+  for (const s of prev) if (s.tracked && !remoteUrls.has(s.siteUrl)) merged.push(s);
+  return merged.sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** Pulls the property list from Search Console and merges it (see mergeSites). */
+export async function syncSites(): Promise<Site[]> {
+  const [remote, settings] = await Promise.all([listSites(), storage.get('settings')]);
+  return storage.update('sites', (prev) => mergeSites(prev, remote, settings.autoTrackNew));
+}
+
+/** Runs one optional breakdown call; a Search Console error leaves it empty instead of failing the site. */
+async function optional<T>(fn: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof GscError) return undefined;
+    throw e;
+  }
+}
+
+/** Fetches one site's daily data, top pages, 28-day breakdowns and sitemaps. */
+async function fetchSite(siteUrl: string): Promise<SiteData> {
+  const range = byDateRange();
+  const rows = await queryByDate(siteUrl, range.startDate, range.endDate, 'final');
+  const dataThrough = latestDate(rows);
+  if (!dataThrough) {
+    return { days: [], dataThrough: '', fetchedAt: Date.now(), topPages: [], sitemaps: await optional(() => listSitemaps(siteUrl)) };
+  }
+  const w = pageWindows(dataThrough);
+  const current = await queryByPage(siteUrl, w.current.startDate, w.current.endDate);
+  const previous = await queryByPage(siteUrl, w.previous.startDate, w.previous.endDate);
+  const m = last28(dataThrough);
+  return {
+    days: fillDays(rows, dataThrough),
+    dataThrough,
+    fetchedAt: Date.now(),
+    topPages: mergeTopPages(current, previous),
+    queries: await optional(() => queryBreakdown(siteUrl, 'query', m.startDate, m.endDate, 50)),
+    countries: await optional(() => queryBreakdown(siteUrl, 'country', m.startDate, m.endDate, 25)),
+    devices: await optional(() => queryBreakdown(siteUrl, 'device', m.startDate, m.endDate, 5)),
+    sitemaps: await optional(() => listSitemaps(siteUrl)),
+  };
+}
+
 const STALE_LOCK_MS = 15 * 60_000;
 
 /**
- * Fetches 35 days of finalized daily data and the top-pages comparison for
- * every tracked site (one at a time), evaluates drop/gain alerts, notifies and
- * updates the badge. A 403 on one site is recorded and the run continues.
+ * Syncs the property list, then fetches finalized daily data, top pages,
+ * breakdowns and sitemaps for every tracked site (one at a time), evaluates
+ * drop/gain alerts, notifies and updates the badge. A 403 on one site is
+ * recorded and the run continues.
  */
 export async function refreshAll(): Promise<RefreshStatus> {
   const status = await storage.get('refreshStatus');
@@ -84,23 +140,17 @@ export async function refreshAll(): Promise<RefreshStatus> {
   let errorMessage: string | undefined;
   const newAlerts: Alert[] = [];
   try {
-    const [sites, settings] = await Promise.all([storage.get('sites'), storage.get('settings')]);
+    // A failed list call (other than auth/network) keeps the stored list.
+    const sites = (await optional(syncSites)) ?? (await storage.get('sites'));
+    const settings = await storage.get('settings');
     const tracked = sites.filter((s) => s.tracked);
-    const range = byDateRange();
+    let done = 0;
+    const progress = () => storage.update('refreshStatus', (s) => ({ ...s, progress: { done, total: tracked.length } }));
+    await progress();
     for (const site of tracked) {
       if ((await storage.get('authStatus')) === 'signed_out') break; // signed out mid-run: don't resurrect data
       try {
-        const rows = await queryByDate(site.siteUrl, range.startDate, range.endDate, 'final');
-        const dataThrough = latestDate(rows);
-        let data;
-        if (!dataThrough) {
-          data = { days: [], dataThrough: '', fetchedAt: Date.now(), topPages: [] };
-        } else {
-          const w = pageWindows(dataThrough);
-          const current = await queryByPage(site.siteUrl, w.current.startDate, w.current.endDate);
-          const previous = await queryByPage(site.siteUrl, w.previous.startDate, w.previous.endDate);
-          data = { days: fillDays(rows, dataThrough), dataThrough, fetchedAt: Date.now(), topPages: mergeTopPages(current, previous) };
-        }
+        const data = await fetchSite(site.siteUrl);
         await storage.update('siteData', (m) => ({ ...m, [site.siteUrl]: data }));
         await storage.update('siteErrors', (m) => {
           const { [site.siteUrl]: _drop, ...rest } = m;
@@ -111,10 +161,11 @@ export async function refreshAll(): Promise<RefreshStatus> {
         if (e instanceof GscError) {
           const message = e.status === 403 ? 'No access to this property any more' : e.message;
           await storage.update('siteErrors', (m) => ({ ...m, [site.siteUrl]: { status: e.status, message, at: Date.now() } }));
-          continue;
-        }
-        throw e;
+        } else throw e;
+      } finally {
+        done++;
       }
+      await progress();
     }
     const added = await addAlerts(newAlerts);
     await notifyAlerts(added);

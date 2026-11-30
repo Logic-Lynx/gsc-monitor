@@ -257,3 +257,9 @@ body {
   font-size: var(--fs-xs);
   margin-top: var(--space-1);
 }
+.footer-link {
+  margin-left: 0;
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}

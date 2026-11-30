@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { AuthError } from '@/lib/auth';
-import { GscError, listSites } from '@/lib/gsc';
+import { GscError } from '@/lib/gsc';
+import { syncSites } from '@/lib/refresh';
 import * as storage from '@/lib/storage';
 import type { Site } from '@/lib/types';
 import { useStorage } from './useStorage';
@@ -22,12 +23,7 @@ export function SitePicker({ autoLoad = true }: { autoLoad?: boolean }) {
     setLoading(true);
     setError('');
     try {
-      const remote = await listSites();
-      await storage.update('sites', (prev) => {
-        const tracked = new Map(prev.map((s) => [s.siteUrl, s.tracked]));
-        // First load: nothing chosen yet -> leave everything unticked.
-        return remote.map((s) => ({ ...s, tracked: tracked.get(s.siteUrl) ?? false }));
-      });
+      await syncSites();
     } catch (e) {
       setError(
         e instanceof AuthError

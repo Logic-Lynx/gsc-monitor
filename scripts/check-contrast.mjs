@@ -16,7 +16,7 @@ const pairs = [
   ['text', 'bg', 4.5], ['text', 'surface', 4.5], ['text-muted', 'bg', 4.5], ['text-muted', 'surface', 4.5], ['text-muted', 'surface-2', 4.5],
   ['accent', 'surface', 4.5], ['accent', 'bg', 4.5], ['on-accent', 'accent', 4.5], ['on-accent', 'accent-strong', 4.5],
   ['gain', 'surface', 4.5], ['gain', 'gain-soft', 4.5], ['drop-text', 'surface', 4.5], ['drop-text', 'drop-soft', 4.5],
-  ['warn-text', 'warn-soft', 4.5], ['text', 'accent-soft', 4.5], ['text', 'drop-soft', 4.5],
+  ['warn-text', 'warn-soft', 4.5], ['warn-text', 'surface', 4.5], ['drop-text', 'surface-2', 4.5], ['gain', 'surface-2', 4.5], ['text', 'accent-soft', 4.5], ['text', 'drop-soft', 4.5],
   ['drop', 'surface', 3], ['focus', 'bg', 3], ['accent', 'surface-2', 3],
 ];
 let failed = 0;

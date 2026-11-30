@@ -9,8 +9,9 @@ function show(id: string, options: chrome.notifications.NotificationCreateOption
   });
 }
 
+/** Detail page for one site; without a site, the all-sites dashboard. */
 export function detailUrl(siteUrl?: string): string {
-  return chrome.runtime.getURL(siteUrl ? `/detail.html?site=${encodeURIComponent(siteUrl)}` : '/detail.html');
+  return chrome.runtime.getURL(siteUrl ? `/detail.html?site=${encodeURIComponent(siteUrl)}` : '/dashboard.html');
 }
 
 /** Site URL encoded in an alert / notification id ("kind|siteUrl|..."). */

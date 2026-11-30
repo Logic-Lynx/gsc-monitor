@@ -1,5 +1,5 @@
 import { authFetch } from './auth';
-import type { DayRow, Site, TopPage } from './types';
+import type { Breakdown, DayRow, Site, SitemapInfo, TopPage } from './types';
 
 const WEBMASTERS = 'https://www.googleapis.com/webmasters/v3';
 const INSPECT = 'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect';
@@ -111,6 +111,48 @@ export function mergeTopPages(
   return [...map.values()]
     .sort((a, b) => Math.max(b.clicks, b.prevClicks) - Math.max(a.clicks, a.prevClicks))
     .slice(0, limit);
+}
+
+/** Totals per query, country or device in a date range, highest clicks first. */
+export async function queryBreakdown(
+  siteUrl: string,
+  dimension: 'query' | 'country' | 'device',
+  startDate: string,
+  endDate: string,
+  rowLimit = 50,
+): Promise<Breakdown[]> {
+  const rows = await searchAnalytics(siteUrl, { startDate, endDate, dimensions: [dimension], dataState: 'final', rowLimit });
+  return rows
+    .map((r) => ({ key: r.keys?.[0] ?? '', clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position }))
+    .filter((r) => r.key);
+}
+
+type SitemapsResponse = {
+  sitemap?: {
+    path: string;
+    lastSubmitted?: string;
+    lastDownloaded?: string;
+    isPending?: boolean;
+    isSitemapsIndex?: boolean;
+    errors?: string | number;
+    warnings?: string | number;
+    contents?: { submitted?: string | number }[];
+  }[];
+};
+
+/** Sitemaps submitted for the property (errors/warnings come back as int64 strings). */
+export async function listSitemaps(siteUrl: string): Promise<SitemapInfo[]> {
+  const data = await json<SitemapsResponse>(await authFetch(`${WEBMASTERS}/sites/${encodeURIComponent(siteUrl)}/sitemaps`));
+  return (data.sitemap ?? []).map((s) => ({
+    path: s.path,
+    lastSubmitted: s.lastSubmitted,
+    lastDownloaded: s.lastDownloaded,
+    isPending: !!s.isPending,
+    isIndex: !!s.isSitemapsIndex,
+    errors: Number(s.errors ?? 0),
+    warnings: Number(s.warnings ?? 0),
+    submitted: (s.contents ?? []).reduce((a, c) => a + Number(c.submitted ?? 0), 0),
+  }));
 }
 
 type InspectResponse = {

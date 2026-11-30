@@ -37,7 +37,7 @@ const installFake = () => {
         const base = site.includes('big') ? 1000 : 20;
         if (body.dimensions[0] === 'date') {
           const rows = [];
-          for (let i = 34; i >= 0; i--) {
+          for (let i = 62; i >= 0; i--) {
             const date = add(dataThrough, -i);
             if (site.includes('small') && i === 10) continue; // omitted day
             const clicks = i === 0 && site.includes('big') ? 500 : base;
@@ -45,8 +45,16 @@ const installFake = () => {
           }
           return json(200, { rows });
         }
+        const dim = body.dimensions[0];
+        if (dim === 'country') return json(200, { rows: [{ keys: ['usa'], clicks: base * 20, impressions: base * 200, ctr: 0.1, position: 5 }, { keys: ['pak'], clicks: base * 8, impressions: base * 90, ctr: 0.09, position: 7 }] });
+        if (dim === 'device') return json(200, { rows: [{ keys: ['MOBILE'], clicks: base * 18, impressions: base * 200, ctr: 0.09, position: 6 }, { keys: ['DESKTOP'], clicks: base * 10, impressions: base * 90, ctr: 0.11, position: 5 }] });
+        if (dim === 'query') return json(200, { rows: Array.from({ length: 5 }, (_, i) => ({ keys: [`${site.replace(/\W+/g, ' ').trim()} q${i}`], clicks: base - i, impressions: base * 10, ctr: 0.1, position: 3 + i })) });
         const n = Math.min(body.rowLimit, 60);
         return json(200, { rows: Array.from({ length: n }, (_, i) => ({ keys: [`https://${site.replace('sc-domain:', '').replace(/^https:\/\//, '').replace(/\/$/, '')}/p${i}`], clicks: 100 - i, impressions: 1000, ctr: 0.1, position: 5 })) });
+      }
+      if (url.endsWith('/sitemaps')) {
+        if (url.includes('lost.example')) return json(403, { error: { message: 'no access' } });
+        return json(200, { sitemap: [{ path: url.includes('big') ? 'https://big.example/sitemap.xml' : 'https://small.example/sitemap.xml', isPending: false, isSitemapsIndex: false, lastDownloaded: '2026-11-01T00:00:00Z', errors: url.includes('small') ? '3' : '0', warnings: '0', contents: [{ type: 'web', submitted: '120' }] }] });
       }
       if (url.includes('urlInspection')) {
         self.__fake.inspectCount++;
@@ -80,29 +88,38 @@ const assert = (c, m) => { if (!c) { console.error('FAIL:', m); process.exitCode
   const ev = (fn, arg) => page.evaluate(fn, arg);
   const get = (k) => ev((k) => chrome.storage.local.get(k).then((r) => r[k]), k);
 
-  // Sign in (goes through our auth wrapper via the options button).
-  await page.getByRole('button', { name: 'Sign in with Google' }).click();
-  await page.getByText('3 properties').or(page.getByText('0 of 3 properties tracked')).first().waitFor({ timeout: 5000 });
-  assert((await get('authStatus')) === 'signed_in', 'sign-in sets signed_in');
-  const sites = await get('sites');
-  assert(sites.length === 3 && sites.every((s) => !s.tracked), 'site list loaded, nothing tracked yet');
-
-  // Tick all sites through the UI.
-  await page.getByRole('button', { name: 'Select all' }).click();
-  await page.waitForTimeout(300);
-  assert((await get('sites')).every((s) => s.tracked), 'select all tracks every site');
-  // Speed up: index watch only 20 pages.
+  // Settings can be changed before signing in. Speed up: index watch only 20
+  // pages; start with a 60% threshold so the 50% drop does not alert yet.
   await page.getByLabel('Index watch').selectOption('20');
-  // Start with a 60% threshold so the 50% drop does not alert yet.
   await page.getByLabel('Drop threshold').fill('60');
   await page.getByLabel('Drop threshold').blur();
   await page.waitForTimeout(200);
 
-  // Refresh (+ index watch) through the background.
-  await ev(() => chrome.runtime.sendMessage({ type: 'refresh' }));
+  // One-step onboarding: sign in -> every property tracked -> dashboard.
+  const dash = await ctx.newPage();
+  await dash.setViewportSize({ width: 1280, height: 900 });
+  await dash.goto(`chrome-extension://${id}/onboarding.html`);
+  await dash.getByRole('button', { name: 'Sign in with Google' }).click();
+  await dash.waitForURL(/dashboard\.html/, { timeout: 5000 });
+  assert(true, 'onboarding goes straight to the dashboard after sign-in');
+  assert((await get('authStatus')) === 'signed_in', 'sign-in sets signed_in');
+  const sites = await get('sites');
+  assert(sites.length === 3 && sites.every((s) => s.tracked), 'every property tracked automatically');
+
+  // Join the refresh onboarding started (single-flight) and wait for it + index watch.
+  await dash.evaluate(() => chrome.runtime.sendMessage({ type: 'refresh' }));
+  await dash.waitForTimeout(600);
+  const dashTxt = await dash.textContent('body');
+  assert(dashTxt.includes('All sites') && dashTxt.includes('big.example') && dashTxt.includes('small.example'), 'dashboard lists all sites');
+  assert(dashTxt.includes('big example q0'), 'dashboard shows top queries');
+  assert(dashTxt.includes('Pakistan') && dashTxt.includes('Mobile'), 'dashboard shows countries and devices');
+  assert(dashTxt.includes('sitemap.xml') && dashTxt.includes('1 with errors'), 'dashboard shows sitemaps with errors');
+  assert(dashTxt.includes('Lost access'), 'dashboard marks the 403 site');
+  await dash.screenshot({ path: path.join(os.tmpdir(), 'pulsebar-dashboard-live.png'), fullPage: true });
+
   const siteData = await get('siteData');
   const big = siteData['sc-domain:big.example'];
-  assert(big && big.days.length === 35, 'big site has 35 days');
+  assert(big && big.days.length === 63, 'big site has 63 days');
   assert(big.days.at(-1).clicks === 500, 'latest day is dataThrough, not yesterday');
   const small = siteData['https://small.example/'];
   assert(small.days.filter((d) => d.clicks === 0).length === 1, 'omitted day filled with zero');

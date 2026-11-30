@@ -3,8 +3,10 @@ import { dayChange, shortPath } from '@/lib/alerts';
 import { longDate, shortDate } from '@/lib/dates';
 import { searchConsoleUrl } from '@/lib/gsc';
 import { isDemo, mockSchema } from '@/lib/mock';
+import { countryName, deviceName } from '@/lib/aggregate';
 import { compact, dropWindowStart, relativeTime, splitMovers } from '@/lib/summary';
 import type { IndexRun, IndexState, Settings, TopPage } from '@/lib/types';
+import { BarCard } from '@/ui/BarCard';
 import { Delta } from '@/ui/Delta';
 import { LineChart } from '@/ui/LineChart';
 import { StatCard } from '@/ui/StatCard';
@@ -79,6 +81,9 @@ export function Detail() {
           </p>
         </div>
         <div class="row-actions">
+          <a class="btn btn-ghost" href={chrome.runtime.getURL('/dashboard.html')}>
+            ← All sites
+          </a>
           {tracked.length > 1 && (
             <select aria-label="Switch site" value={siteUrl} onChange={(e) => go((e.target as HTMLSelectElement).value)}>
               {tracked.map((s) => (
@@ -151,6 +156,100 @@ export function Detail() {
             <MoversTable title="Biggest gainers" rows={movers.gainers} empty="No pages gained clicks." />
           </div>
           <p class="muted footnote">Pages: last 7 days vs the 7 days before, through {shortDate(sd.dataThrough)}.</p>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Top queries</h2>
+              <span class="muted">last 28 days</span>
+            </div>
+            {sd.queries?.length ? (
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Query</th>
+                      <th scope="col" class="r">
+                        Clicks
+                      </th>
+                      <th scope="col" class="r">
+                        Impr.
+                      </th>
+                      <th scope="col" class="r">
+                        CTR
+                      </th>
+                      <th scope="col" class="r">
+                        Pos.
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sd.queries.slice(0, 25).map((q) => (
+                      <tr key={q.key}>
+                        <td class="wrap-cell">{q.key}</td>
+                        <td class="r num">{compact(q.clicks)}</td>
+                        <td class="r num">{compact(q.impressions)}</td>
+                        <td class="r num">{(q.ctr * 100).toFixed(1)}%</td>
+                        <td class="r num">{q.position.toFixed(1)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p class="muted">No query data yet (refresh to load it).</p>
+            )}
+          </section>
+
+          <div class="movers">
+            <BarCard title="Countries" note="clicks, last 28 days" rows={(sd.countries ?? []).slice(0, 10)} name={countryName} empty="No country data yet." />
+            <BarCard title="Devices" note="clicks, last 28 days" rows={sd.devices ?? []} name={deviceName} empty="No device data yet." />
+          </div>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Sitemaps</h2>
+              <span class="muted">{sd.sitemaps ? `${sd.sitemaps.length} submitted` : ''}</span>
+            </div>
+            {sd.sitemaps?.length ? (
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Sitemap</th>
+                      <th scope="col" class="r">
+                        URLs
+                      </th>
+                      <th scope="col" class="r">
+                        Errors
+                      </th>
+                      <th scope="col" class="r">
+                        Warnings
+                      </th>
+                      <th scope="col">Last read</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sd.sitemaps.map((m) => (
+                      <tr key={m.path}>
+                        <td class="wrap-cell">
+                          <a href={m.path} target="_blank" rel="noopener noreferrer">
+                            {m.path}
+                          </a>
+                          {m.isIndex && <span class="muted"> (index)</span>}
+                        </td>
+                        <td class="r num">{m.submitted ? compact(m.submitted) : '—'}</td>
+                        <td class={`r num${m.errors ? ' delta-down' : ''}`}>{m.errors}</td>
+                        <td class={`r num${m.warnings ? ' warn-text' : ''}`}>{m.warnings}</td>
+                        <td class="muted">{m.isPending ? 'Pending' : m.lastDownloaded ? shortDate(m.lastDownloaded.slice(0, 10)) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p class="muted">{sd.sitemaps ? 'No sitemaps submitted for this property.' : 'Sitemaps could not be read (refresh to retry).'}</p>
+            )}
+          </section>
         </>
       )}
 

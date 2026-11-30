@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, byDateRange, dateRange, diffDays, fillDays, last28, latestDate, pageWindows, todayPT } from '../src/lib/dates';
+import { HISTORY_DAYS, addDays, byDateRange, dateRange, diffDays, fillDays, last28, latestDate, pageWindows, todayPT } from '../src/lib/dates';
 
 describe('todayPT', () => {
   it('uses Pacific Time, not UTC', () => {
@@ -37,10 +37,11 @@ describe('addDays / diffDays / dateRange', () => {
 });
 
 describe('ranges', () => {
-  it('requests a little more than 35 days ending today PT', () => {
+  it('requests a little more than HISTORY_DAYS ending today PT', () => {
     const r = byDateRange(new Date('2026-10-24T18:00:00Z'));
     expect(r.endDate).toBe('2026-10-24');
-    expect(diffDays(r.startDate, r.endDate)).toBe(40);
+    expect(HISTORY_DAYS).toBeGreaterThanOrEqual(56); // 28 days vs the 28 before
+    expect(diffDays(r.startDate, r.endDate)).toBe(HISTORY_DAYS + 5);
   });
   it('builds two adjacent 7-day page windows ending at dataThrough', () => {
     expect(pageWindows('2026-10-21')).toEqual({

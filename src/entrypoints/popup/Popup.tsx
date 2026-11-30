@@ -98,6 +98,9 @@ export function Popup() {
         <button type="button" class="btn btn-ghost btn-icon" onClick={refresh} disabled={running || !online || authStatus !== 'signed_in'} aria-label={running ? 'Refreshing' : 'Refresh now'} title="Refresh now">
           {running ? <span class="spinner" /> : <RefreshIcon />}
         </button>
+        <button type="button" class="btn btn-ghost btn-icon" onClick={() => open(detailUrl())} aria-label="Open all-sites dashboard" title="All-sites dashboard">
+          <GridIcon />
+        </button>
         <button type="button" class="btn btn-ghost btn-icon" onClick={() => chrome.runtime.openOptionsPage()} aria-label="Settings" title="Settings">
           <GearIcon />
         </button>
@@ -170,7 +173,7 @@ export function Popup() {
           <div class="list-head muted" aria-hidden="true">
             <span>Site</span>
             <span>28 days</span>
-            <span>Latest day</span>
+            <span>Day vs 7d avg</span>
           </div>
           <ul class="site-list">
             {visible.map((r) => (
@@ -186,7 +189,9 @@ export function Popup() {
           {running ? 'Refreshing…' : `Updated ${relativeTime(refreshStatus.finishedAt)}`}
           {tracked.length > 0 && ` · ${tracked.length} sites`}
         </span>
-        <span class="muted">Change vs 7-day avg</span>
+        <button type="button" class="link-btn footer-link" onClick={() => open(detailUrl())}>
+          Open dashboard →
+        </button>
       </footer>
     </div>
   );
@@ -201,6 +206,17 @@ function Empty({ title, text, action, onAction }: { title: string; text: string;
         {action}
       </button>
     </div>
+  );
+}
+
+function GridIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <rect x="2" y="2" width="5" height="5" rx="1" />
+      <rect x="9" y="2" width="5" height="5" rx="1" />
+      <rect x="2" y="9" width="5" height="5" rx="1" />
+      <rect x="9" y="9" width="5" height="5" rx="1" />
+    </svg>
   );
 }
 

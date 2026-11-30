@@ -90,6 +90,15 @@ export function Options() {
       <section class="card" aria-labelledby="sites">
         <h2 id="sites">Sites to track</h2>
         <p class="muted">Changes save automatically. New sites get data on the next refresh.</p>
+        <div class="field">
+          <label class="field-label" for="autotrack">
+            Track new properties automatically
+          </label>
+          <span class="field-help">Every property in your Search Console account is shown, including ones added later. Untick a site below to hide it.</span>
+          <span class="field-control">
+            <input id="autotrack" type="checkbox" checked={settings.autoTrackNew} onChange={(e) => save({ autoTrackNew: (e.target as HTMLInputElement).checked })} />
+          </span>
+        </div>
         {signedIn ? <SitePicker key={authStatus} /> : <p class="muted">Sign in to load your properties.</p>}
       </section>
 

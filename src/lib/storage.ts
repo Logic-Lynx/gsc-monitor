@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   refreshHours: 12,
   notify: { drops: true, deindex: true, gains: false, weekly: false },
   indexWatchPages: 50,
+  autoTrackNew: true,
 };
 
 /** Everything Pulsebar keeps in chrome.storage.local, by key. */

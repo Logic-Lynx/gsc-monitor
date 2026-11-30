@@ -1,0 +1,57 @@
+.dash {
+  max-width: 1240px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.dash .card {
+  margin-bottom: 0;
+}
+.dash .pop-banners {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.dash .pop-banners:empty {
+  display: none;
+}
+.progress-banner {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.progress {
+  flex: 1 1 160px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width var(--dur);
+}
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+.seg-btn {
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 550;
+  padding: 0 var(--space-3);
+  min-height: 32px;
+  cursor: pointer;
+}
+.seg-btn + .seg-btn {
+  border-left: 1px solid var(--border);
+}
+.seg-on {
+  background: var(--accent);
+  color: var(--on-accent);
+}

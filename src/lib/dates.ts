@@ -33,8 +33,8 @@ export function dateRange(start: string, end: string): string[] {
   return out;
 }
 
-/** Days of history kept per site. */
-export const HISTORY_DAYS = 35;
+/** Days of history kept per site: enough for "last 28 days vs the 28 before". */
+export const HISTORY_DAYS = 63;
 
 /**
  * Range to request for the by-date query. Finalized data usually lags 2–3
